@@ -20,14 +20,14 @@ tiers:
     openai: "gpt-5-nano"
     gemini: "gemini-2.5-flash-lite"
     anthropic: "claude-3-5-haiku-20241022"
-    opencode: "kimi-k2.5"
+    opencode: "glm-5.3-flash"
 
   mini:
     description: "Standard agent work - most delegation, extraction, summarisation"
     openai: "gpt-5.6-luna"
     gemini: "gemini-3-flash-preview"
     anthropic: "claude-3-5-haiku-20241022"
-    opencode: "kimi-k2.7-code"
+    opencode: "qwen3.8-flash"
 
   smart:
     description: "Planning, KG operations, structured analysis"
@@ -41,21 +41,21 @@ tiers:
     openai: "gpt-5.6-luna"
     gemini: "gemini-3.1-pro-preview"
     anthropic: "claude-3-5-sonnet-20241022"
-    opencode: "deepseek-v4-pro"
+    opencode: "glm-5.3"
 
   powerful:
     description: "Vision tasks, highest quality output, complex orchestration"
     openai: "gpt-5.6-luna"
     gemini: "gemini-3.1-pro-preview"
     anthropic: "claude-3-5-sonnet-20241022"
-    opencode: "grok-4.5"
+    opencode: "qwen3.8-max"
 
   flash:
     description: "Fast, cheap coding tasks"
     openai: "gpt-4.1-mini"
     gemini: "gemini-2.5-flash"
     anthropic: "claude-3-5-haiku-20241022"
-    opencode: "deepseek-v4-flash"
+    opencode: "glm-5.3-flash"
 
 
 # Engine-name -> tier inference table.
@@ -63,34 +63,57 @@ tiers:
 # no `model_tier:`, and also by the stamp_model_tiers.py migration script.
 # Add new models here as they become available.
 engine_to_tier:
-  # OpenCode Zen (Go plan) models. This list was checked against the live
-  # GET /zen/go/v1/models catalog on 2026-08-05 — every id below was present.
-  # Re-check when adding more; an id that is not in the catalog is accepted
-  # here silently and only fails later, at call time.
-  kimi-k2.5: nano
+  # OpenCode Zen (Go plan) models. Re-verified on 2026-09-06 by calling
+  # POST /chat/completions for EVERY id in the live catalog at temperature
+  # 0.1 (the OpenCodeLLM default) — presence in GET /models is NOT enough,
+  # because a listed id can still fail at call time. Five of the six tier
+  # models were dead and had been failing on every routine run:
+  #   kimi-k2.5          400  "No allowed providers"
+  #   kimi-k2.7-code     400  "invalid temperature: only 1 is allowed"
+  #   deepseek-v4-pro    403  RegionError (China-hosted, needs opt-in)
+  #   deepseek-v4-flash  403  RegionError
+  #   grok-4.5           503  "Endpoint is unavailable"
+  # Also dead, so do not map them to a tier: grok-4.6 (401, not supported
+  # for oa-compat), gpt-5.6-luna (500), minimax-m2.7 (500), mimo-v2-pro and
+  # mimo-v2-omni (400 unsupported), hy3-preview (400 unavailable).
+  # Every id below returned 200 AND parseable JSON at temperature 0.1.
+  #
+  # SECOND round, 2026-09-10: returning 200 is still not enough. These are
+  # reasoning models — they spend completion tokens on `reasoning_content`
+  # before emitting `content`, and if the budget runs out first the call dies
+  # with finish_reason='length' and an EMPTY completion. Measured on a trivial
+  # one-sentence summarisation at max_tokens=400 (reasoning tokens / total):
+  #   glm-5.3-flash    0 / 13     answered
+  #   glm-5.2         63 / 76     answered
+  #   glm-5.3         63 / 77     answered
+  #   qwen3.8-flash   79 / 94     answered
+  #   qwen3.8-max     89 / 103    answered
+  #   kimi-k2.6      399 / 400    EMPTY — burned the whole budget reasoning
+  # kimi-k2.6 was briefly on the mini tier and took down daily_context_tracker
+  # (221s, finish_reason='length', max_tokens=8192). Do not put a model on a
+  # tier without checking it actually emits content, not just a 200.
   kimi-k2.6: mini
-  kimi-k2.7-code: mini
   kimi-k3: smart
-  deepseek-v4-flash: flash
-  deepseek-v4-pro: strong
   glm-5: smart
   glm-5.1: smart
   glm-5.2: smart
-  grok-4.5: powerful
   qwen3.5-plus: smart
   qwen3.6-plus: smart
   qwen3.7-plus: strong
   qwen3.7-max: powerful
-  mimo-v2-pro: smart
-  mimo-v2-omni: smart
   mimo-v2.5: smart
   mimo-v2.5-pro: strong
   minimax-m2.5: mini
-  minimax-m2.7: mini
   minimax-m3: smart
-  hy3-preview: smart
   hy3: smart
   qwen3.8-max: powerful
+  qwen3.8-flash: nano
+  glm-5.3-flash: flash
+  glm-5.3: strong
+  longcat-2.0: smart
+  hy4-preview: smart
+  omen-alpha: smart
+  deepseek-v4-flash-vision-exp: flash
   # NOTE gpt-5.6-luna is served by BOTH OpenCode Zen and OpenAI, so it is not
   # listed here: upstream already maps it under "# OpenAI" below. This block
   # once carried its own `gpt-5.6-luna: smart` guess, which made the key a
