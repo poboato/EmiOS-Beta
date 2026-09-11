@@ -32,5 +32,10 @@
   "glm-5.2":           {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
   "deepseek-v4-pro":   {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
   "deepseek-v4-flash": {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
-  "grok-4.5":          {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0}
+  "grok-4.5":          {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
+  "glm-5.3":           {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
+  "glm-5.3-flash":     {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
+  "kimi-k2.6":         {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
+  "qwen3.8-flash":     {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0},
+  "qwen3.8-max":       {"input_per_1m_usd": 0.0, "output_per_1m_usd": 0.0}
 }
